@@ -1,0 +1,220 @@
+\documentclass[12pt, a4paper]{report}
+
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage[table]{xcolor}
+\usepackage{longtable}
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage{watermark}
+
+\def\website{Autocentrum.pl}
+\graphicspath{{./images/}}
+\title{PETROL PRICES}
+\thiswatermark{\centering\put(-100,-750){\includegraphics[scale=0.5]{test}} }
+\author{Remigiusz Zając}
+\setmainfont{Cambria}
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{lightgray},   
+	commentstyle=\color{green},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{black},
+	stringstyle=\color{blue},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2
+}
+\lstset{style=mystyle}
+
+\begin{document}
+	\maketitle
+	\tableofcontents
+	\listoftables
+	\lstlistoflistings
+	\clearpage
+	
+	\chapter{Introduction}
+	Petrol Prices is a project from \textbf{Data Analysis} category.\\
+	The purpose of this project is to retrieve data about petrol prices from specific website and save them into a CSV file.
+	
+	\section{Website}
+	The scrapped data comes from website:\\
+	\url{https://www.autocentrum.pl/paliwa/ceny-paliw/} \vspace{5mm}\newline
+	This website displays actual petrol prices in every voivodeship in Poland (PL). Sample data available in section \ref{petrolTable} Divided on every available type in most gas stations:
+	
+	\begin{itemize}
+		\item 95
+		\item 98
+		\item ON
+		\item ON+
+		\item LPG
+	\end{itemize}
+	\clearpage
+	
+	\subsection{Example data}
+	\begin{center}
+		\label{petrolTable}
+		\begin{longtable}{|p{4cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|}
+			\hline
+			\rowcolor{gray}
+			\textcolor{white}{Voivodeship} & 
+			\textcolor{white}{95} & 
+			\textcolor{white}{98} & 
+			\textcolor{white}{ON} & 
+			\textcolor{white}{ON+} & 
+			\textcolor{white}{LPG} \\
+			\hline
+			\endfirsthead
+			
+			\hline
+			\multicolumn{6}{|l|}{Continued from the previous page...}\\
+			\rowcolor{gray}
+			\textcolor{white}{Voivodeship} & 
+			\textcolor{white}{95} & 
+			\textcolor{white}{98} & 
+			\textcolor{white}{ON} & 
+			\textcolor{white}{ON+} & 
+			\textcolor{white}{LPG} \\
+			\hline
+			\endhead
+			
+			\hline
+			\multicolumn{6}{|r|}{Continued on the next page...}\\
+			\hline
+			\endfoot
+			
+			\hline
+			\caption{Petrols example data from \website}
+			\endlastfoot
+			
+			Dolnośląskie & 5,72 & 6,31 & 6,07 & 5,91 & 2,72 \\ \hline
+			Kujawsko-pomorskie & 5,79 & - & 5,70 & 6,04 & 2,32 \\ \hline
+			Lubelskie & 5,73 & 6,33 & 5,54 & 6,59 & 2,50 \\ \hline
+			Lubuskie & 5,63 & - & 5,28 & 5,77 & 2,44 \\ \hline
+			Łódzkie & 5,53 & 6,25 & 5,61 & 5,92 & 2,47 \\ \hline
+			Małopolskie & 5,83 & 6,45 & 5,65 & 5,86 & 2,43 \\ \hline
+			Mazowieckie & 5,80 & 6,44 & 5,78 & 5,94 & 2,56 \\ \hline
+			Opolskie & 5,70 & 5,94 & 6,04 & - & 2,25 \\ \hline
+			Podkarpackie & 5,77 & - & - & 5,91 & 2,58 \\ \hline
+			Podlaskie & 5,74 & - & 5,69 & - & 2,56 \\ \hline
+			Pomorskie & 5,54 & 5,59 & 5,88 & 5,92 & 2,46 \\ \hline
+			Śląskie & 5,56 & 5,89 & 5,68 & 5,99 & 2,39 \\ \hline
+			Świętokrzyskie & 5,88 & 5,89 & 5,94 & - & - \\ \hline
+			Warmińsko-mazurskie & 5,82 & - & - & - & 2,49 \\ \hline
+			Wielkopolskie & 5,70 & 6,58 & 5,77 & 6,24 & 2,56 \\ \hline
+			Zachodniopomorskie & 5,85 & - & 5,86 & - & -
+		\end{longtable}
+	\end{center}
+	
+	\section{Code}
+	The scrapper code has been written in Python language with using crucial libraries like BeautifulSoup, pandas, requests.
+	
+	\begin{lstlisting}[language=Python, caption=scrapper.py]
+		from bs4 import BeautifulSoup
+		import pandas as pd
+		import requests
+		
+		r = requests.get('https://www.autocentrum.pl/paliwa/ceny-paliw/')
+		
+		print(f'getting petrol prices from {r.url}')
+		
+		requestHTML = r.text
+		
+		soup = BeautifulSoup(requestHTML, 'html.parser')
+		
+		a = soup.table.tbody.find_all('a')
+		data = [i.string.strip() for i in a]
+		
+		
+		voivodeships = data[::6]
+		poland = voivodeships.pop()
+		petrols = []
+		v = []
+		
+		for i in data:
+		if i.isalpha() or '-' in i and len(i) > 1:
+		if len(v) != 0:
+		petrols.append(v.copy())
+		v.clear()
+		else:
+		v.append(i)
+		
+		datadict = {v: p for (v, p) in zip(voivodeships, petrols)}
+		dataframe = pd.DataFrame(datadict)
+		dataframe.to_csv("petrols.csv", index=False)
+	\end{lstlisting}
+	
+	\chapter{Code execution}
+	\section{Explanation}
+	This code gets request from \website website. The HTML request is converted to text to prepare data for scrapping.\\
+	BeautifulSoup looks for table and tablebody from HTML and finds all \textbf{a} labels.
+	\vspace{5mm}\newline
+	Voivodeships and prices are stored in a list, so the next steps filter specified data and put it inside a dictionary.
+	\vspace{5mm}\newline
+	Finally, the data is transformed into Data Frame and saved to a CSV file (\textit{"petrols.csv"}).
+	
+	\section{A CSV file}
+	Petrols.csv is an output file with all the data scrapped from \website. The data is presented like below:
+	\begin{center}
+		\label{csvPetrolTable}
+		\begin{longtable}{|p{2,5cm}|p{2,5cm}|p{2,5cm}|p{2,5cm}|p{2cm}|p{1cm}|}
+			\hline
+			\rowcolor{gray}
+			\textcolor{white}{dolnośląskie} & 
+			\textcolor{white}{kujawsko-pomorskie} & 
+			\textcolor{white}{lubelskie} & 
+			\textcolor{white}{lubuskie} & 
+			\textcolor{white}{łódzkie} & 
+			\textcolor{white}{...} \\
+			\hline
+			\endfirsthead
+			
+			\hline
+			\multicolumn{6}{|l|}{Continued from the previous page...}\\
+			\rowcolor{gray}
+			\textcolor{white}{dolnośląskie} & 
+			\textcolor{white}{kujawsko-pomorskie} & 
+			\textcolor{white}{lubelskie} & 
+			\textcolor{white}{lubuskie} & 
+			\textcolor{white}{łódzkie} & 
+			\textcolor{white}{...} \\
+			\hline
+			\endhead
+			
+			\hline
+			\multicolumn{6}{|r|}{Continued on the next page...}\\
+			\hline
+			\endfoot
+			
+			\hline
+			\caption{CSV Data Frame}
+			\endlastfoot
+			
+			5,72 & 5,79 & 5,73 & 5,63 & 5,53 & ... \\ \hline
+			6,31 & - & 6,33 & - & 6,25 & ... \\ \hline
+			6,07 & 5,70 & 5,54 & 5,28 & 5,61 & ... \\ \hline
+			5,91 & 6,04 & 6,59 & 5,77 & 5,92 & ... \\ \hline
+			2,72 & 2,32 & 2,50 & 2,44 & 2,47 & ... \\
+		\end{longtable}
+	\end{center}
+	
+	The DataFrame described in \ref{csvPetrolTable} contains in the header voivodeship name. The next rows are the prices for: 95, 98, ON, ON+, LPG.
+	
+	\chapter{Future improvements}
+	This project can be developed with another inventions:
+	\begin{enumerate}
+		\item Showing data on chart
+		\item Auto-refreshing prices
+		\item Showing trend from past 2 weeks
+		\item Scrapping data from different countries
+	\end{enumerate}
+\end{document}
